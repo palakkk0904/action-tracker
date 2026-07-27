@@ -1,4 +1,4 @@
-# ActionTrace — AI Meeting Action Tracker
+# 🎬 Action Baaki — AI Meeting Action Tracker
 
 Paste Read.ai meeting notes (English / हिंदी / Hinglish) → get a structured summary, extracted action items with owners & due dates, and a **persistent tracker** that updates existing actions across meetings instead of creating duplicates.
 
@@ -48,7 +48,7 @@ Environment variables:
 1. Push this folder to a GitHub repo.
 2. On [vercel.com](https://vercel.com) → **Add New → Project** → import the repo.
 3. Under **Environment Variables**, add all four from the table above.
-4. **Deploy.** Vercel gives you one public URL (e.g. `https://actiontrace.vercel.app`) that everyone on the team uses.
+4. **Deploy.** Vercel gives you one public URL (e.g. `https://action-baaki.vercel.app`) that everyone on the team uses.
 
 > The `/api/process-meeting` and `/api/search` routes set `maxDuration` so the OpenAI calls have enough time on Vercel's serverless functions.
 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
+import { Portal } from "@/components/ui/portal";
 import { StatusBadge, PriorityBadge, CategoryBadge, OverdueBadge } from "@/components/ui/badge";
 import { STATUSES, PRIORITIES, CATEGORIES, type Action } from "@/lib/types";
 import { formatDate, isOverdue } from "@/lib/utils";
@@ -136,10 +137,13 @@ export function ActionDetail({ action, onClose, onSaved, onDeleted }: Props) {
   const comments = (form.comments || "").split("\n").map((l) => l.trim()).filter(Boolean);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <Portal>
+    <div className="fixed inset-0 z-50 flex items-center justify-end">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} aria-hidden />
 
-      <div className="relative flex h-full w-full max-w-md flex-col border-l bg-card shadow-2xl">
+      {/* Height follows the content and stops at the viewport, so a short
+          action doesn't strand "Save changes" below a screen of blank panel. */}
+      <div className="relative flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-l-2xl border bg-card shadow-2xl">
 
         {/* ── Header ── */}
         <div className="flex items-start gap-3 border-b px-5 py-3.5">
@@ -182,7 +186,9 @@ export function ActionDetail({ action, onClose, onSaved, onDeleted }: Props) {
         )}
 
         {/* ── Body ── */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 pt-4 pb-2">
+        {/* min-h-0 lets this shrink below its content once the panel hits the
+            viewport cap — without it the body would refuse to scroll. */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pt-4 pb-3">
 
           <Field label="Title">
             <Input value={form.title} onChange={(e) => set("title", e.target.value)} className="h-8 text-sm" />
@@ -328,6 +334,7 @@ export function ActionDetail({ action, onClose, onSaved, onDeleted }: Props) {
         </div>
       </div>
     </div>
+    </Portal>
   );
 }
 

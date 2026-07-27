@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils";
 interface Result {
   meeting_id: string;
   title: string;
+  /** True when this transcript was folded into an existing same-day meeting. */
+  merged: boolean;
   actions_created: number;
   actions_updated: number;
 }
@@ -368,9 +370,15 @@ export default function AddMeetingPage() {
               <CardContent className="space-y-3 pt-5">
                 <div className="flex items-center gap-2 text-emerald-700">
                   <CheckCircle2 className="size-5" />
-                  <p className="font-semibold">Processed</p>
+                  <p className="font-semibold">{result.merged ? "Merged" : "Processed"}</p>
                 </div>
                 <p className="text-sm font-medium">{result.title}</p>
+                {result.merged && (
+                  <p className="text-xs text-emerald-800/80">
+                    A meeting of this type already existed on this date — the notes and any new
+                    action items were added to it instead of creating a second meeting.
+                  </p>
+                )}
                 <div className="flex gap-3 text-sm">
                   <span className="rounded-md bg-white px-2.5 py-1.5 ring-1 ring-emerald-200">
                     <b className="nums">{result.actions_created}</b> new

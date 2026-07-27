@@ -2,10 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase";
 import { PageHeader } from "@/components/page-header";
+import { DeleteMeetingButton } from "@/components/delete-meeting-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge, StatusBadge, PriorityBadge, SeverityBadge } from "@/components/ui/badge";
 import { formatDate, isOverdue } from "@/lib/utils";
-import type { Meeting, Action, Decision, Risk, Blocker } from "@/lib/types";
+import { MEETING_COLUMNS_NO_TRANSCRIPT, type Meeting, type Action, type Decision, type Risk, type Blocker } from "@/lib/types";
 import { ArrowLeft, Lightbulb, AlertTriangle, Ban, TrendingUp, ListChecks, ClipboardList, ChevronRight, Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const [{ data: meeting }, { data: actions }, { data: decisions }, { data: risks }, { data: blockers }] =
     await Promise.all([
-      supabaseAdmin.from("meetings").select("*").eq("id", id).single(),
+      supabaseAdmin.from("meetings").select(MEETING_COLUMNS_NO_TRANSCRIPT).eq("id", id).single(),
       supabaseAdmin.from("actions").select("*").eq("meeting_id", id).order("created_at"),
       supabaseAdmin.from("decisions").select("*").eq("meeting_id", id),
       supabaseAdmin.from("risks").select("*").eq("meeting_id", id),
@@ -49,7 +50,12 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
       <PageHeader
         title={m.title}
         subtitle={`${m.meeting_type} · ${formatDate(m.meeting_date)}`}
-        action={<Badge className="bg-accent/10 text-accent ring-accent/20">{m.meeting_type}</Badge>}
+        action={
+          <div className="flex items-center gap-3">
+            <Badge className="bg-accent/10 text-accent ring-accent/20">{m.meeting_type}</Badge>
+            <DeleteMeetingButton id={m.id} title={m.title} variant="button" redirectTo="/meetings" />
+          </div>
+        }
       />
 
       {!!m.attendees?.length && (

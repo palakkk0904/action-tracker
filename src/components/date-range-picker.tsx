@@ -17,6 +17,7 @@ import {
   isBefore,
 } from "date-fns";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Portal } from "@/components/ui/portal";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -101,8 +102,11 @@ export function DateRangePicker({ from, to, onChange }: Props) {
 
       {open && (
         <>
-          {/* click-away backdrop */}
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
+          {/* click-away backdrop — portalled so it covers the window, not just
+              the (transformed) page wrapper it would otherwise be sized to */}
+          <Portal>
+            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
+          </Portal>
           <div className="absolute z-50 mt-2 w-72 rounded-xl border bg-card p-3 shadow-xl">
             {/* month header */}
             <div className="mb-2 flex items-center justify-between">

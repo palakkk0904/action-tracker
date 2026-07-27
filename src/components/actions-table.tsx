@@ -141,7 +141,11 @@ export function ActionsTable({ actions }: { actions: Action[] }) {
             <Plus className="size-3.5" /> Add action
           </button>
           <button
-            onClick={() => exportActionsToExcel(sorted, filename)}
+            onClick={() =>
+              exportActionsToExcel(sorted, filename).catch((e) =>
+                setSaveError(e?.message || "Export failed — please try again.")
+              )
+            }
             className="inline-flex items-center gap-1.5 rounded-md border bg-white px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
           >
             <Download className="size-3.5" /> Export

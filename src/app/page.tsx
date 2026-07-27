@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { StatusBadge, PriorityBadge, OverdueBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
-import type { Action, Meeting } from "@/lib/types";
+import { MEETING_COLUMNS_NO_TRANSCRIPT, type Action, type Meeting } from "@/lib/types";
 import { CalendarDays, ListChecks, CircleDot, Loader, CheckCircle2, AlertOctagon, Ban, ArrowRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +14,14 @@ async function getData() {
   const [{ count: totalMeetings }, { data: actions }, { count: activeBlockers }, { data: recentMeetings }] =
     await Promise.all([
       supabaseAdmin.from("meetings").select("*", { count: "exact", head: true }),
-      supabaseAdmin.from("actions").select("*"),
+      // Only the fields the tiles count on and the attention list renders.
+      supabaseAdmin.from("actions").select("id,title,owner,project_name,due_date,status,priority"),
       supabaseAdmin.from("blockers").select("*", { count: "exact", head: true }).eq("status", "Open"),
-      supabaseAdmin.from("meetings").select("*").order("meeting_date", { ascending: false }).limit(5),
+      supabaseAdmin
+        .from("meetings")
+        .select(MEETING_COLUMNS_NO_TRANSCRIPT)
+        .order("meeting_date", { ascending: false })
+        .limit(5),
     ]);
 
   const list = (actions as Action[]) ?? [];

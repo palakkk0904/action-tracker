@@ -1,7 +1,11 @@
-import * as XLSX from "xlsx";
 import type { Action } from "./types";
 
-export function exportActionsToExcel(actions: Action[], filename = "action-tracker.xlsx") {
+/**
+ * `xlsx` is a large dependency and most visitors never click Export, so it is
+ * loaded on demand instead of shipping in the page's initial JS.
+ */
+export async function exportActionsToExcel(actions: Action[], filename = "action-tracker.xlsx") {
+  const XLSX = await import("xlsx");
   const rows = actions.map((a) => ({
     Title: a.title,
     Description: a.description,

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
+import { Portal } from "@/components/ui/portal";
 import { STATUSES, PRIORITIES, CATEGORIES, TEAM_MEMBERS, type Action } from "@/lib/types";
 
 interface Props {
@@ -59,6 +60,7 @@ export function AddActionModal({ onClose, onCreated }: Props) {
   ];
 
   return (
+    <Portal>
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
 
@@ -160,6 +162,7 @@ export function AddActionModal({ onClose, onCreated }: Props) {
         </div>
       </div>
     </div>
+    </Portal>
   );
 }
 

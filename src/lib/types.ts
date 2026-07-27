@@ -1,5 +1,11 @@
 // Shared domain types + the canonical value lists used across UI and API.
 
+// Every meetings column except `source_text`. Raw transcripts run to tens or
+// hundreds of KB each — and grow further when a second transcript is merged in
+// — so any view that doesn't display them should ask for this instead of "*".
+export const MEETING_COLUMNS_NO_TRANSCRIPT =
+  "id,title,meeting_type,meeting_date,summary,attendees,created_at";
+
 export const MEETING_TYPES = [
   "All Hands",
   "Delivery Update",

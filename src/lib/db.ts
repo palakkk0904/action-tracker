@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS meetings (
 );
 CREATE INDEX IF NOT EXISTS meetings_date_idx ON meetings (meeting_date DESC);
 CREATE INDEX IF NOT EXISTS meetings_type_idx ON meetings (meeting_type);
+-- Backs the "same date + same type => same meeting" lookup in /api/process-meeting.
+CREATE INDEX IF NOT EXISTS meetings_date_type_idx ON meetings (meeting_date, meeting_type);
 
 CREATE TABLE IF NOT EXISTS actions (
   id            TEXT PRIMARY KEY,
@@ -58,6 +60,7 @@ CREATE INDEX IF NOT EXISTS actions_owner_idx    ON actions (lower(owner));
 CREATE INDEX IF NOT EXISTS actions_category_idx ON actions (category);
 CREATE INDEX IF NOT EXISTS actions_project_idx  ON actions (lower(project_name));
 CREATE INDEX IF NOT EXISTS actions_due_idx      ON actions (due_date);
+CREATE INDEX IF NOT EXISTS actions_meeting_idx  ON actions (meeting_id);
 
 CREATE TABLE IF NOT EXISTS decisions (
   id          TEXT PRIMARY KEY,
@@ -303,13 +306,6 @@ class QueryBuilder<T = any> implements PromiseLike<Result<T>> {
     return rs.rows.map((r) => rowToObject(rs.columns, r as unknown as unknown[]));
   }
 
-  private async rowsByIds(ids: string[]): Promise<Record<string, unknown>[]> {
-    if (!ids.length) return [];
-    const placeholders = ids.map(() => "?").join(",");
-    const rows = await this.query(`SELECT * FROM ${this.table} WHERE id IN (${placeholders})`, ids);
-    return rows.map((r) => decodeRow(this.table, r));
-  }
-
   private async execute(): Promise<Result<T>> {
     await ensureSchema();
     const client = getClient();
@@ -330,21 +326,27 @@ class QueryBuilder<T = any> implements PromiseLike<Result<T>> {
     }
 
     if (this.op === "insert") {
-      const insertedIds: string[] = [];
-      for (const raw of this.payload ?? []) {
+      // One statement per row, sent as a single batch (one round trip instead
+      // of one per row), with RETURNING so `.select()` needs no follow-up read.
+      const tail = this.returnRows ? " RETURNING *" : "";
+      const stmts = (this.payload ?? []).map((raw) => {
         const row: Record<string, unknown> = { ...raw };
         if (!row.id) row.id = randomUUID();
         const cols = Object.keys(row);
-        const values = cols.map((c) => encode(this.table, c, row[c]));
-        const placeholders = cols.map(() => "?").join(",");
-        await client.execute({
-          sql: `INSERT INTO ${this.table} (${cols.join(",")}) VALUES (${placeholders})`,
-          args: values,
-        });
-        insertedIds.push(row.id as string);
-      }
+        return {
+          sql: `INSERT INTO ${this.table} (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})${tail}`,
+          args: cols.map((c) => encode(this.table, c, row[c])),
+        };
+      });
+      if (!stmts.length) return ok(this.returnRows && !this.wantSingle ? [] : null);
+
+      const sets =
+        stmts.length === 1 ? [await client.execute(stmts[0])] : await client.batch(stmts, "write");
       if (!this.returnRows) return ok(null);
-      const rows = await this.rowsByIds(insertedIds);
+
+      const rows = sets.flatMap((rs) =>
+        rs.rows.map((r) => decodeRow(this.table, rowToObject(rs.columns, r as unknown as unknown[])))
+      );
       return ok(this.wantSingle ? rows[0] ?? null : rows);
     }
 
@@ -355,17 +357,26 @@ class QueryBuilder<T = any> implements PromiseLike<Result<T>> {
       }
       const cols = Object.keys(patch);
       const { clause, params: whereParams } = this.buildWhere();
-      if (cols.length) {
-        const setClause = cols.map((c) => `${c} = ?`).join(", ");
-        const setParams = cols.map((c) => encode(this.table, c, patch[c]));
-        await client.execute({
-          sql: `UPDATE ${this.table} SET ${setClause}${clause}`,
-          args: [...setParams, ...whereParams],
-        });
+      if (!cols.length) {
+        // Nothing to write — fall back to a plain read of the matched rows.
+        if (!this.returnRows) return ok(null);
+        const rows = (await this.query(`SELECT * FROM ${this.table}${clause}`, whereParams)).map((r) =>
+          decodeRow(this.table, r)
+        );
+        return ok(this.wantSingle ? rows[0] ?? null : rows);
       }
+
+      // RETURNING lets `.select()` reuse the write's round trip instead of
+      // issuing a second read.
+      const setClause = cols.map((c) => `${c} = ?`).join(", ");
+      const setParams = cols.map((c) => encode(this.table, c, patch[c]));
+      const rs = await client.execute({
+        sql: `UPDATE ${this.table} SET ${setClause}${clause}${this.returnRows ? " RETURNING *" : ""}`,
+        args: [...setParams, ...whereParams],
+      });
       if (!this.returnRows) return ok(null);
-      const rows = (await this.query(`SELECT * FROM ${this.table}${clause}`, whereParams)).map((r) =>
-        decodeRow(this.table, r)
+      const rows = rs.rows.map((r) =>
+        decodeRow(this.table, rowToObject(rs.columns, r as unknown as unknown[]))
       );
       return ok(this.wantSingle ? rows[0] ?? null : rows);
     }

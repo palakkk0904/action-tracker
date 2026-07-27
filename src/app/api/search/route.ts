@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { supabaseAdmin } from "@/lib/supabase";
 import { isOverdue } from "@/lib/utils";
-import { STATUSES, CATEGORIES, type Action, type Blocker } from "@/lib/types";
+import { STATUSES, CATEGORIES, MEETING_COLUMNS_NO_TRANSCRIPT, type Action, type Blocker } from "@/lib/types";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const MODEL = process.env.OPENAI_MODEL || "gpt-4o";
@@ -78,7 +78,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (entity === "meetings") {
-      let q = supabaseAdmin.from("meetings").select("*").order("meeting_date", { ascending: false });
+      let q = supabaseAdmin
+        .from("meetings")
+        .select(MEETING_COLUMNS_NO_TRANSCRIPT)
+        .order("meeting_date", { ascending: false });
       if (f.date_from) q = q.gte("meeting_date", f.date_from);
       if (f.date_to) q = q.lte("meeting_date", f.date_to);
       const { data } = await q;

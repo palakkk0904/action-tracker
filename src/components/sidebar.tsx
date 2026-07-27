@@ -23,11 +23,11 @@ export function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-ink text-ink-foreground md:flex">
       <div className="flex items-center gap-2.5 px-6 py-6">
-        <div className="grid size-9 place-items-center rounded-lg bg-accent font-display text-lg font-semibold text-accent-foreground">
-          A
+        <div className="grid size-9 place-items-center rounded-lg bg-accent text-lg leading-none">
+          🎬
         </div>
         <div className="leading-tight">
-          <p className="font-display text-base font-semibold text-white">ActionTrace</p>
+          <p className="font-display text-base font-semibold text-white">Action Baaki</p>
           <p className="text-[11px] text-ink-foreground/60">Meeting → Action tracker</p>
         </div>
       </div>

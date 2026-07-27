@@ -8,7 +8,7 @@ const sans = Manrope({ subsets: ["latin"], variable: "--font-sans", weight: ["40
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: "ActionTrace — Meeting Action Tracker",
+  title: "🎬 Action Baaki — Meeting Action Tracker",
   description: "Paste meeting notes, extract actions, track them across meetings.",
 };
 

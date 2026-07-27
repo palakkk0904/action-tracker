@@ -3,25 +3,22 @@ import { PageHeader } from "@/components/page-header";
 import { ActionsFilter } from "@/components/actions-filter";
 import { ActionsTable } from "@/components/actions-table";
 import { isOverdue } from "@/lib/utils";
-import type { Action, Meeting } from "@/lib/types";
+import { MEETING_COLUMNS_NO_TRANSCRIPT, type Action, type Meeting } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function ActionsPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
 
-  // Fetch all meetings (for meeting selector + attendees)
-  const { data: meetingsRaw } = await supabaseAdmin
+  // Meetings for the selector + attendees banner.
+  const meetingsQuery = supabaseAdmin
     .from("meetings")
-    .select("*")
+    .select(MEETING_COLUMNS_NO_TRANSCRIPT)
     .order("meeting_date", { ascending: false })
     .limit(30);
-  const allMeetings = (meetingsRaw as unknown as Meeting[]) ?? [];
-  const typeById = new Map(allMeetings.map((m) => [m.id, m.meeting_type]));
-  const meetingById = new Map(allMeetings.map((m) => [m.id, m]));
 
-  // Selected meeting for attendees banner
-  const selectedMeeting = sp.meeting_id ? (meetingById.get(sp.meeting_id) ?? null) : null;
+  // Distinct owners/projects for the filter dropdowns.
+  const facetsQuery = supabaseAdmin.from("actions").select("owner,project_name");
 
   // Build action query
   let q = supabaseAdmin.from("actions").select("*").order("updated_at", { ascending: false });
@@ -39,7 +36,15 @@ export default async function ActionsPage({ searchParams }: { searchParams: Prom
   else if (view === "blocked") q = q.eq("status", "Blocked");
   else if (sp.status && sp.status !== "all") q = q.eq("status", sp.status);
 
-  const { data } = await q;
+  // The three reads are independent — issue them together rather than in series.
+  const [{ data: meetingsRaw }, { data }, { data: all }] = await Promise.all([meetingsQuery, q, facetsQuery]);
+
+  const allMeetings = (meetingsRaw as unknown as Meeting[]) ?? [];
+  const typeById = new Map(allMeetings.map((m) => [m.id, m.meeting_type]));
+
+  // Selected meeting for attendees banner
+  const selectedMeeting = sp.meeting_id ? (allMeetings.find((m) => m.id === sp.meeting_id) ?? null) : null;
+
   let rows = (data as Action[]) ?? [];
   if (view === "overdue") rows = rows.filter((a) => isOverdue(a.due_date, a.status));
 
@@ -48,8 +53,6 @@ export default async function ActionsPage({ searchParams }: { searchParams: Prom
     rows = rows.filter((a) => a.meeting_id && typeById.get(a.meeting_id) === sp.meeting_type);
   }
 
-  // Distinct owners/projects for filter dropdowns
-  const { data: all } = await supabaseAdmin.from("actions").select("owner,project_name");
   const allRows = (all ?? []) as { owner: string; project_name: string }[];
   const owners = [...new Set(allRows.map((a) => a.owner).filter(Boolean))].sort();
   const projects = [...new Set(allRows.map((a) => a.project_name).filter(Boolean))].sort();
