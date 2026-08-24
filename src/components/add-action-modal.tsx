@@ -12,12 +12,18 @@ import { STATUSES, PRIORITIES, CATEGORIES, TEAM_MEMBERS, type Action } from "@/l
 interface Props {
   onClose: () => void;
   onCreated: (action: Action) => void;
+  /**
+   * Owners already present in the tracker. Offered as type-ahead suggestions —
+   * never as a closed list, so a new joiner can be assigned work without anyone
+   * editing TEAM_MEMBERS first.
+   */
+  ownerSuggestions?: string[];
 }
 
-export function AddActionModal({ onClose, onCreated }: Props) {
+export function AddActionModal({ onClose, onCreated, ownerSuggestions = [] }: Props) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [owner, setOwner] = useState("Unassigned");
+  const [owner, setOwner] = useState("");
   const [project, setProject] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<Action["priority"]>("Medium");
@@ -37,7 +43,7 @@ export function AddActionModal({ onClose, onCreated }: Props) {
         body: JSON.stringify({
           title: title.trim(),
           description,
-          owner,
+          owner: owner.trim() || "Unassigned",
           project_name: project,
           due_date: dueDate || null,
           priority,
@@ -54,10 +60,15 @@ export function AddActionModal({ onClose, onCreated }: Props) {
     }
   }
 
-  const ownerOptions = [
-    { value: "Unassigned", label: "Unassigned" },
-    ...TEAM_MEMBERS.map((m) => ({ value: m, label: m })),
-  ];
+  // Existing owners first (they reflect who is actually active), then the seed
+  // roster, de-duplicated case-insensitively.
+  const seen = new Set<string>();
+  const ownerOptions = [...ownerSuggestions, ...TEAM_MEMBERS, "Unassigned"].filter((name) => {
+    const key = name?.trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 
   return (
     <Portal>
@@ -98,12 +109,20 @@ export function AddActionModal({ onClose, onCreated }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Owner">
-              <Select
+              <Input
                 value={owner}
                 onChange={(e) => setOwner(e.target.value)}
-                options={ownerOptions}
+                list="owner-suggestions"
+                placeholder="Type a name…"
+                autoComplete="off"
                 className="h-8 text-sm"
+                onKeyDown={(e) => e.key === "Enter" && create()}
               />
+              <datalist id="owner-suggestions">
+                {ownerOptions.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
             </Field>
             <Field label="Project">
               <Input

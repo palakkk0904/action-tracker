@@ -41,7 +41,7 @@ function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; s
     : <ArrowDown className="ml-1 inline size-3 text-primary" />;
 }
 
-export function ActionsTable({ actions }: { actions: Action[] }) {
+export function ActionsTable({ actions, owners = [] }: { actions: Action[]; owners?: string[] }) {
   const [rows, setRows] = useState(actions);
   const [openId, setOpenId] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -50,6 +50,12 @@ export function ActionsTable({ actions }: { actions: Action[] }) {
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   useEffect(() => { setRows(actions); }, [actions]);
+
+  // Type-ahead suggestions for the Add-action owner field. Falls back to the
+  // owners visible in this table when the page did not supply the full list.
+  const ownerSuggestions = owners.length
+    ? owners
+    : [...new Set(rows.map((a) => a.owner).filter(Boolean))].sort();
 
   function handleSort(key: SortKey) {
     if (key === sortKey) {
@@ -116,6 +122,7 @@ export function ActionsTable({ actions }: { actions: Action[] }) {
       </div>
       {showAdd && (
         <AddActionModal
+          ownerSuggestions={ownerSuggestions}
           onClose={() => setShowAdd(false)}
           onCreated={(a) => { setRows([a]); setShowAdd(false); }}
         />
@@ -229,6 +236,7 @@ export function ActionsTable({ actions }: { actions: Action[] }) {
 
       {showAdd && (
         <AddActionModal
+          ownerSuggestions={ownerSuggestions}
           onClose={() => setShowAdd(false)}
           onCreated={(a) => { setRows((r) => [a, ...r]); setShowAdd(false); }}
         />

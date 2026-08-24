@@ -82,7 +82,7 @@ export default async function ActionsPage({ searchParams }: { searchParams: Prom
             : null
         }
       />
-      <ActionsTable actions={rows} />
+      <ActionsTable actions={rows} owners={owners} />
     </div>
   );
 }
